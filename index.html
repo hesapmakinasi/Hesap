@@ -1,0 +1,64 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hesap">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Hesap</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:-apple-system,sans-serif}
+html,body{height:100%;background:#000;color:#fff}
+body{padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+section{height:100%;display:flex;flex-direction:column;max-width:420px;margin:auto}
+[hidden]{display:none!important}
+#ekran{flex:1;display:flex;align-items:flex-end;justify-content:flex-end;font-size:64px;font-weight:300;word-break:break-all;padding:12px}
+#tus{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-bottom:16px}
+button{border:0;border-radius:99px;background:#333;color:#fff;font-size:30px;min-height:74px;touch-action:manipulation}
+button.op{background:#ff9f0a}button.ust{background:#a5a5a5;color:#000}
+header,form{display:flex;gap:8px;padding:8px 0;align-items:center}
+header b{flex:1}header button,form button{min-height:40px;font-size:16px;padding:0 16px}
+#liste{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.m{background:#333;border-radius:16px;padding:8px 12px;max-width:80%;align-self:flex-start;overflow-wrap:anywhere}
+.m.ben{background:#0a84ff;align-self:flex-end}.m small{display:block;opacity:.7;font-size:11px}
+input{flex:1;min-width:0;background:#1c1c1e;color:#fff;border:0;border-radius:20px;padding:10px 14px;font-size:16px}
+</style></head><body>
+<section id="hesap"><div id="ekran">0</div><div id="tus"></div></section>
+<section id="oda" hidden><header><b>Oda</b><button id="kapat">Çık</button></header><div id="liste"></div>
+<form id="form"><input id="yazi" autocomplete="off" placeholder="Mesaj" maxlength="500"><button>Gönder</button></form></section>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getDatabase,ref,push,onValue,query,limitToLast,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+const db=getDatabase(initializeApp({apiKey:"AIzaSyCSYdzGtoYlp1IbOTMOUp61hSToHgtr0Sc",authDomain:"hesapmakinasi.firebaseapp.com",databaseURL:"https://hesapmakinasi-default-rtdb.firebaseio.com",projectId:"hesapmakinasi",appId:"1:774716828700:web:737920199ee8b2c3f3c3d9"}));
+const KODLAR=["35e86c950b1287d4d1c76aa6a0e30a9d43e4a8edfe434373968529682693e585","6867f1a60290f2561b8d97e36bcf8e2e7a641301cf39d7eb223bd2676b0b713f","24a31c4100bd24cf9290987e4c3fee037ecede74ebe511e8319946fbfa324121"];
+const $=id=>document.getElementById(id);
+let s="",oda=null,dur=null,isim="";
+const ozet=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const goster=()=>$("ekran").textContent=s||"0";
+function hesapla(){
+  try{const r=Function('"use strict";return('+s.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/,/g,".").replace(/%/g,"/100")+')')();
+    s=Number.isFinite(r)?String(+r.toPrecision(10)).replace(".",","):""}catch{s=""}
+}
+async function esit(){
+  const kod=s.replace(/×/g,"*");
+  if(KODLAR.includes(await ozet("kontrol:"+kod))){s="";goster();return ac(await ozet("oda:"+kod))}
+  hesapla();goster();
+}
+["C","±","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","⌫","0",",","="].forEach(t=>{
+  const b=document.createElement("button");b.textContent=t;
+  if("÷×−+=".includes(t))b.className="op";if("C±%".includes(t))b.className="ust";
+  b.onclick=()=>{if(t==="=")return esit();
+    if(t==="C")s="";else if(t==="⌫")s=s.slice(0,-1);else if(t==="±")s=s.startsWith("-")?s.slice(1):"-"+s;else s+=t;goster()};
+  $("tus").append(b)});
+function ac(id){
+  isim=isim||(prompt("Takma adın?")||"").trim().slice(0,20)||"Biri";
+  oda=ref(db,"odalar/"+id);$("hesap").hidden=true;$("oda").hidden=false;
+  dur=onValue(query(oda,limitToLast(100)),v=>{
+    $("liste").replaceChildren();
+    v.forEach(c=>{const m=c.val(),d=document.createElement("div"),k=document.createElement("small");
+      d.className="m"+(m.ad===isim?" ben":"");k.textContent=m.ad;d.append(k,m.metin);$("liste").append(d)});
+    $("liste").scrollTop=1e9;
+  },()=>$("liste").textContent="Bağlanılamadı. Veritabanı kurallarını kontrol et.");
+}
+function cik(){if(dur)dur();dur=oda=null;$("liste").replaceChildren();$("yazi").value="";$("oda").hidden=true;$("hesap").hidden=false}
+$("kapat").onclick=cik;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cik()});
+$("form").onsubmit=e=>{e.preventDefault();const t=$("yazi").value.trim();if(!t||!oda)return;
+  push(oda,{ad:isim,metin:t,zaman:serverTimestamp()});$("yazi").value=""};
+</script></body></html>
