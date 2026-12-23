@@ -26,7 +26,7 @@ input{flex:1;min-width:0;background:#1c1c1e;color:#fff;border:0;border-radius:20
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getDatabase,ref,push,onValue,query,limitToLast,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 const db=getDatabase(initializeApp({apiKey:"AIzaSyCSYdzGtoYlp1IbOTMOUp61hSToHgtr0Sc",authDomain:"hesapmakinasi.firebaseapp.com",databaseURL:"https://hesapmakinasi-default-rtdb.firebaseio.com",projectId:"hesapmakinasi",appId:"1:774716828700:web:737920199ee8b2c3f3c3d9"}));
-const KODLAR=["35e86c950b1287d4d1c76aa6a0e30a9d43e4a8edfe434373968529682693e585","6867f1a60290f2561b8d97e36bcf8e2e7a641301cf39d7eb223bd2676b0b713f","24a31c4100bd24cf9290987e4c3fee037ecede74ebe511e8319946fbfa324121"];
+const KODLAR=["05dab7a74246d23e601713991b110dcd46fd887a5ad1088fbd0251cfa116d944","d4c9b5ba5907a64205c539a7a313fcb5468986262dac760f8d265467309bb8d9","b9b16e897694fa5f8659f33102b10d15ca6313e0b79d1ef1b8bcd8513173eaf5"];
 const $=id=>document.getElementById(id);
 let s="",oda=null,dur=null,isim="";
 const ozet=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
